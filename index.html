@@ -131,10 +131,8 @@
     <main class="app-grid" id="app-grid"></main>
 
     <script>
-        const GITHUB_USER = "borsosistvan";
+        const GITHUB_USER = "BorsosIstvan";
         const GITHUB_REPO = "hitjam-tv-app";
-        const BRANCH_NAME = "gh-pages";
-        const FOLDER_PATH = "";
 
         function formatBytes(bytes) {
             if (!bytes || bytes === 0) return "APK fájl";
@@ -142,14 +140,14 @@
             return `${mb} MB`;
         }
 
-        function renderApps(apps) {
+        function renderApps(apps, sourceInfo) {
             const grid = document.getElementById("app-grid");
             const badge = document.getElementById("status-badge");
-            badge.textContent = `${apps.length} db APK található`;
+            badge.textContent = `${apps.length} db APK (${sourceInfo})`;
             grid.innerHTML = "";
 
             if (apps.length === 0) {
-                grid.innerHTML = "<p style='color:#888; font-size: 1.1rem;'>Nincs .apk fájl a mappában.</p>";
+                grid.innerHTML = "<p style='color:#888; font-size: 1.1rem;'>Nem található .apk fájl a repóban.</p>";
                 return;
             }
 
@@ -185,28 +183,54 @@
         }
 
         async function loadApks() {
-            const apiUrl = `https://github.com{GITHUB_USER}/${GITHUB_REPO}/contents/${FOLDER_PATH}?ref=${BRANCH_NAME}`;
-            
-            try {
-                const response = await fetch(apiUrl, { cache: "no-store" });
-                if (!response.ok) throw new Error(`HTTP hiba: ${response.status}`);
-                
-                const files = await response.json();
+            const badge = document.getElementById("status-badge");
+            const grid = document.getElementById("app-grid");
 
-                const apkFiles = files
-                    .filter(file => file.type === "file" && file.name.toLowerCase().endsWith(".apk"))
-                    .map(file => ({
-                        name: file.name,
-                        size: file.size,
-                        url: FOLDER_PATH ? `${FOLDER_PATH}/${file.name}` : file.name
-                    }));
+            // Sorban ellenőrzi, hol vannak a fájlok:
+            // 1. gh-pages ág gyökere
+            // 2. main ág public mappája (mivel deploykor a public tartalma kerül az index.html mellé)
+            // 3. main ág gyökere
+            const locations = [
+                { branch: "gh-pages", path: "" },
+                { branch: "main", path: "public" },
+                { branch: "main", path: "" }
+            ];
 
-                renderApps(apkFiles);
-            } catch (error) {
-                document.getElementById("status-badge").textContent = "Hiba történt";
-                document.getElementById("app-grid").innerHTML = 
-                    "<p style='color:#ff6b6b;'>Nem sikerült betölteni a fájlokat a GitHubról.</p>";
+            let lastError = "";
+
+            for (const loc of locations) {
+                try {
+                    const apiUrl = `https://github.com{GITHUB_USER}/${GITHUB_REPO}/contents/${loc.path}?ref=${loc.branch}`;
+                    const response = await fetch(apiUrl);
+                    
+                    if (!response.ok) {
+                        lastError = `HTTP ${response.status} (${loc.branch}/${loc.path})`;
+                        continue;
+                    }
+
+                    const files = await response.json();
+                    if (!Array.isArray(files)) continue;
+
+                    const apkFiles = files
+                        .filter(file => file.type === "file" && file.name.toLowerCase().endsWith(".apk"))
+                        .map(file => ({
+                            name: file.name,
+                            size: file.size,
+                            // Mivel deploy után egymás mellett vannak, közvetlenül a fájlnévre hivatkozunk!
+                            url: file.name
+                        }));
+
+                    if (apkFiles.length > 0) {
+                        renderApps(apkFiles, `${loc.branch}${loc.path ? '/' + loc.path : ''}`);
+                        return;
+                    }
+                } catch (err) {
+                    lastError = err.message;
+                }
             }
+
+            badge.textContent = "Hiba történt";
+            grid.innerHTML = `<p style='color:#ff6b6b;'>Nem sikerült betölteni a fájlokat.<br><small style='color:#999;'>Részletek: ${lastError}</small></p>`;
         }
 
         loadApks();
