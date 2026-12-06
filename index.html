@@ -24,6 +24,8 @@
             margin-bottom: 35px;
             border-bottom: 2px solid #262626;
             padding-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
         }
         .brand h1 {
             color: #ff4500;
@@ -43,7 +45,6 @@
             font-size: 0.9rem;
             border: 1px solid #333;
         }
-        /* Play Store-szerű kártyarács */
         .app-grid {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
@@ -61,7 +62,6 @@
             color: white;
             transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
         }
-        /* Android TV távirányító fókusz és egér hover */
         .app-card:focus, .app-card:hover {
             border-color: #ff4500;
             background-color: #252525;
@@ -123,83 +123,59 @@
     <header>
         <div class="brand">
             <h1>HitJam Store</h1>
-            <p>Válassz alkalmazást a telepítéshez (Android TV)</p>
+            <p>Elérhető telepítők (Android TV)</p>
         </div>
-        <div id="status-badge">Alkalmazások betöltése...</div>
+        <div id="status-badge">Keresés...</div>
     </header>
 
-    <main class="app-grid" id="app-grid">
-        <!-- Ide töltődnek be automatikusan az APK kártyák -->
-    </main>
+    <main class="app-grid" id="app-grid"></main>
 
     <script>
-        // === BEÁLLÍTÁSOK ===
         const GITHUB_USER = "borsosistvan";
         const GITHUB_REPO = "hitjam-tv-app";
-        const BRANCH_NAME = "gh-pages"; // A branch neve, ahol az index.html és az APK-k vannak
-        const FOLDER_PATH = "";         // Üres, mert az APK-k közvetlenül az index.html mellett vannak
-
-        // Opcionális leírások és ikonok az ismert fájlnevekhez
-        const APP_DETAILS = {
-            "hitjamtv.apk": {
-                title: "HitJam TV (Klasszikus)",
-                icon: "📺",
-                desc: "Online magyar TV csatornák GitHub-os csatornalistával."
-            },
-            "hitjamtvauto.apk": {
-                title: "HitJam TV Auto (Sniffer)",
-                icon: "🚀",
-                desc: "Automatikus élő stream link-kereső és önjavító lejátszó."
-            }
-        };
-
-        // Tartalék lista, ha az API elérhetetlen (itt sincs public/ előtag, mert mellette vannak)
-        const FALLBACK_APPS = [
-            { name: "hitjamtv.apk", size: 0, url: "hitjamtv.apk" },
-            { name: "hitjamtvauto.apk", size: 0, url: "hitjamtvauto.apk" }
-        ];
+        const BRANCH_NAME = "gh-pages";
+        const FOLDER_PATH = "";
 
         function formatBytes(bytes) {
-            if (!bytes || bytes === 0) return "APK telepítő";
+            if (!bytes || bytes === 0) return "APK fájl";
             const mb = (bytes / (1024 * 1024)).toFixed(1);
-            return `${mb} MB • APK`;
+            return `${mb} MB`;
         }
 
-        function renderApps(apps, sourceText) {
+        function renderApps(apps) {
             const grid = document.getElementById("app-grid");
             const badge = document.getElementById("status-badge");
-            badge.textContent = sourceText;
+            badge.textContent = `${apps.length} db APK található`;
             grid.innerHTML = "";
 
             if (apps.length === 0) {
-                grid.innerHTML = "<p style='color:#888;'>Nem található .apk fájl a mappában.</p>";
+                grid.innerHTML = "<p style='color:#888; font-size: 1.1rem;'>Nincs .apk fájl a mappában.</p>";
                 return;
             }
 
+            apps.sort((a, b) => a.name.localeCompare(b.name));
+
             apps.forEach((app, index) => {
-                const info = APP_DETAILS[app.name.toLowerCase()] || {
-                    title: app.name.replace(".apk", ""),
-                    icon: "📦",
-                    desc: "Natív Android TV alkalmazás telepítőcsomag."
-                };
+                const displayName = app.name.replace(/\.apk$/i, "");
 
                 const card = document.createElement("a");
                 card.href = app.url;
+                card.setAttribute("download", app.name);
                 card.className = "app-card";
                 if (index === 0) card.setAttribute("autofocus", "true");
 
                 card.innerHTML = `
                     <div>
                         <div class="app-header">
-                            <div class="app-icon">${info.icon}</div>
+                            <div class="app-icon">📦</div>
                             <div>
-                                <div class="app-title">${info.title}</div>
+                                <div class="app-title">${displayName}</div>
                                 <div class="app-meta">${formatBytes(app.size)}</div>
                             </div>
                         </div>
-                        <div class="app-desc">${info.desc}</div>
+                        <div class="app-desc">Fájl: <strong>${app.name}</strong></div>
                     </div>
-                    <div class="install-btn">Letöltés és Telepítés</div>
+                    <div class="install-btn">Letöltés</div>
                 `;
                 grid.appendChild(card);
             });
@@ -208,29 +184,32 @@
             if (firstCard) firstCard.focus();
         }
 
-        async function loadApksFromGitHub() {
-            // FONTOS: Itt az ://github.com címet kell használni, a gh-pages ággal!
-            const apiUrl = `https://://github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/${FOLDER_PATH}?ref=${BRANCH_NAME}`;
+        async function loadApks() {
+            const apiUrl = `https://github.com{GITHUB_USER}/${GITHUB_REPO}/contents/${FOLDER_PATH}?ref=${BRANCH_NAME}`;
+            
             try {
-                const response = await fetch(apiUrl);
-                if (!response.ok) throw new Error("API hiba");
+                const response = await fetch(apiUrl, { cache: "no-store" });
+                if (!response.ok) throw new Error(`HTTP hiba: ${response.status}`);
+                
                 const files = await response.json();
 
                 const apkFiles = files
-                    .filter(file => file.name.toLowerCase().endsWith(".apk"))
+                    .filter(file => file.type === "file" && file.name.toLowerCase().endsWith(".apk"))
                     .map(file => ({
                         name: file.name,
                         size: file.size,
                         url: FOLDER_PATH ? `${FOLDER_PATH}/${file.name}` : file.name
                     }));
 
-                renderApps(apkFiles, `${apkFiles.length} elérhető alkalmazás`);
+                renderApps(apkFiles);
             } catch (error) {
-                renderApps(FALLBACK_APPS, "Helyi lista");
+                document.getElementById("status-badge").textContent = "Hiba történt";
+                document.getElementById("app-grid").innerHTML = 
+                    "<p style='color:#ff6b6b;'>Nem sikerült betölteni a fájlokat a GitHubról.</p>";
             }
         }
 
-        loadApksFromGitHub();
+        loadApks();
     </script>
 
 </body>
