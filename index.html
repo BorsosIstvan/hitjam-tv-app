@@ -125,29 +125,26 @@
             <h1>HitJam Store</h1>
             <p>Elérhető telepítők (Android TV)</p>
         </div>
-        <div id="status-badge">Keresés...</div>
+        <div id="status-badge">Betöltés...</div>
     </header>
 
     <main class="app-grid" id="app-grid"></main>
 
     <script>
-        const GITHUB_USER = "BorsosIstvan";
-        const GITHUB_REPO = "hitjam-tv-app";
-
         function formatBytes(bytes) {
             if (!bytes || bytes === 0) return "APK fájl";
             const mb = (bytes / (1024 * 1024)).toFixed(1);
             return `${mb} MB`;
         }
 
-        function renderApps(apps, sourceInfo) {
+        function renderApps(apps) {
             const grid = document.getElementById("app-grid");
             const badge = document.getElementById("status-badge");
-            badge.textContent = `${apps.length} db APK (${sourceInfo})`;
+            badge.textContent = `${apps.length} db alkalmazás`;
             grid.innerHTML = "";
 
             if (apps.length === 0) {
-                grid.innerHTML = "<p style='color:#888; font-size: 1.1rem;'>Nem található .apk fájl a repóban.</p>";
+                grid.innerHTML = "<p style='color:#888; font-size: 1.1rem;'>Nincs .apk fájl a mappában.</p>";
                 return;
             }
 
@@ -157,7 +154,7 @@
                 const displayName = app.name.replace(/\.apk$/i, "");
 
                 const card = document.createElement("a");
-                card.href = app.url;
+                card.href = app.name;
                 card.setAttribute("download", app.name);
                 card.className = "app-card";
                 if (index === 0) card.setAttribute("autofocus", "true");
@@ -186,51 +183,17 @@
             const badge = document.getElementById("status-badge");
             const grid = document.getElementById("app-grid");
 
-            // Sorban ellenőrzi, hol vannak a fájlok:
-            // 1. gh-pages ág gyökere
-            // 2. main ág public mappája (mivel deploykor a public tartalma kerül az index.html mellé)
-            // 3. main ág gyökere
-            const locations = [
-                { branch: "gh-pages", path: "" },
-                { branch: "main", path: "public" },
-                { branch: "main", path: "" }
-            ];
-
-            let lastError = "";
-
-            for (const loc of locations) {
-                try {
-                    const apiUrl = `https://github.com{GITHUB_USER}/${GITHUB_REPO}/contents/${loc.path}?ref=${loc.branch}`;
-                    const response = await fetch(apiUrl);
-                    
-                    if (!response.ok) {
-                        lastError = `HTTP ${response.status} (${loc.branch}/${loc.path})`;
-                        continue;
-                    }
-
-                    const files = await response.json();
-                    if (!Array.isArray(files)) continue;
-
-                    const apkFiles = files
-                        .filter(file => file.type === "file" && file.name.toLowerCase().endsWith(".apk"))
-                        .map(file => ({
-                            name: file.name,
-                            size: file.size,
-                            // Mivel deploy után egymás mellett vannak, közvetlenül a fájlnévre hivatkozunk!
-                            url: file.name
-                        }));
-
-                    if (apkFiles.length > 0) {
-                        renderApps(apkFiles, `${loc.branch}${loc.path ? '/' + loc.path : ''}`);
-                        return;
-                    }
-                } catch (err) {
-                    lastError = err.message;
-                }
+            try {
+                // Helyi apps.json beolvasása közvetlenül az index.html mellől
+                const response = await fetch(`./apps.json?t=${Date.now()}`);
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                
+                const apkFiles = await response.json();
+                renderApps(apkFiles);
+            } catch (error) {
+                badge.textContent = "Hiba";
+                grid.innerHTML = `<p style='color:#ff6b6b;'>Nem található az apps.json lista.<br><small style='color:#999;'>${error.message}</small></p>`;
             }
-
-            badge.textContent = "Hiba történt";
-            grid.innerHTML = `<p style='color:#ff6b6b;'>Nem sikerült betölteni a fájlokat.<br><small style='color:#999;'>Részletek: ${lastError}</small></p>`;
         }
 
         loadApks();
