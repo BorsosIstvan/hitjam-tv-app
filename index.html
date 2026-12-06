@@ -4,90 +4,66 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>HitJam TV Store</title>
-    <style>*{box-sizing:border-box;margin:0;padding:0}body{color:#fff;background-color:#121212;min-height:100vh;padding:40px 5%;font-family:Segoe UI,Arial,sans-serif}header{border-bottom:2px solid #262626;justify-content:space-between;align-items:center;margin-bottom:35px;padding-bottom:20px;display:flex}.brand h1{color:#ff4500;letter-spacing:1px;font-size:2.6rem}.brand p{color:#999;margin-top:4px;font-size:1.1rem}#status-badge{color:#ff8c00;background-color:#1e1e1e;border:1px solid #333;border-radius:20px;padding:8px 16px;font-size:.9rem}.app-grid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:24px;display:grid}.app-card{color:#fff;background-color:#1e1e1e;border:3px solid #2e2e2e;border-radius:18px;flex-direction:column;justify-content:space-between;padding:24px;text-decoration:none;transition:transform .18s,border-color .18s,box-shadow .18s;display:flex}.app-card:focus,.app-card:hover{background-color:#252525;border-color:#ff4500;outline:none;transform:scale(1.03);box-shadow:0 10px 30px #ff450059}.app-header{align-items:center;gap:16px;margin-bottom:16px;display:flex}.app-icon{background:linear-gradient(135deg,#ff4500,#ff8c00);border-radius:14px;flex-shrink:0;justify-content:center;align-items:center;width:64px;height:64px;font-size:2rem;display:flex}.app-title{color:#fff;word-break:break-word;font-size:1.4rem;font-weight:700}.app-meta{color:#aaa;margin-top:4px;font-size:.9rem}.app-desc{color:#bbb;margin-bottom:20px;font-size:.95rem;line-height:1.4}.install-btn{color:#fff;text-align:center;background-color:#ff4500;border-radius:10px;padding:12px;font-size:1.05rem;font-weight:700;transition:background-color .2s}.app-card:focus .install-btn,.app-card:hover .install-btn{background-color:#ff5e24}</style>
+    <style>*{box-sizing:border-box;margin:0;padding:0}body{color:#fff;background-color:#121212;min-height:100vh;padding:40px 5%;font-family:Segoe UI,Arial,sans-serif}header{border-bottom:2px solid #262626;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:15px;margin-bottom:35px;padding-bottom:20px;display:flex}.brand h1{color:#ff4500;letter-spacing:1px;font-size:2.6rem}.brand p{color:#999;margin-top:4px;font-size:1.1rem}#status-badge{color:#ff8c00;background-color:#1e1e1e;border:1px solid #333;border-radius:20px;padding:8px 16px;font-size:.9rem}.app-grid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:24px;display:grid}.app-card{color:#fff;background-color:#1e1e1e;border:3px solid #2e2e2e;border-radius:18px;flex-direction:column;justify-content:space-between;padding:24px;text-decoration:none;transition:transform .18s,border-color .18s,box-shadow .18s;display:flex}.app-card:focus,.app-card:hover{background-color:#252525;border-color:#ff4500;outline:none;transform:scale(1.03);box-shadow:0 10px 30px #ff450059}.app-header{align-items:center;gap:16px;margin-bottom:16px;display:flex}.app-icon{background:linear-gradient(135deg,#ff4500,#ff8c00);border-radius:14px;flex-shrink:0;justify-content:center;align-items:center;width:64px;height:64px;font-size:2rem;display:flex}.app-title{color:#fff;word-break:break-word;font-size:1.4rem;font-weight:700}.app-meta{color:#aaa;margin-top:4px;font-size:.9rem}.app-desc{color:#bbb;margin-bottom:20px;font-size:.95rem;line-height:1.4}.install-btn{color:#fff;text-align:center;background-color:#ff4500;border-radius:10px;padding:12px;font-size:1.05rem;font-weight:700;transition:background-color .2s}.app-card:focus .install-btn,.app-card:hover .install-btn{background-color:#ff5e24}</style>
 </head>
 <body>
 
     <header>
         <div class="brand">
             <h1>HitJam Store</h1>
-            <p>Válassz alkalmazást a telepítéshez (Android TV)</p>
+            <p>Elérhető telepítők (Android TV)</p>
         </div>
-        <div id="status-badge">Alkalmazások betöltése...</div>
+        <div id="status-badge">Keresés...</div>
     </header>
 
-    <main class="app-grid" id="app-grid">
-        <!-- Ide töltődnek be automatikusan az APK kártyák -->
-    </main>
+    <main class="app-grid" id="app-grid"></main>
 
     <script>
-        // === BEÁLLÍTÁSOK ===
         const GITHUB_USER = "borsosistvan";
         const GITHUB_REPO = "hitjam-tv-app";
-        const BRANCH_NAME = "gh-pages"; // A branch neve, ahol az index.html és az APK-k vannak
-        const FOLDER_PATH = "";         // Üres, mert az APK-k közvetlenül az index.html mellett vannak
-
-        // Opcionális leírások és ikonok az ismert fájlnevekhez
-        const APP_DETAILS = {
-            "hitjamtv.apk": {
-                title: "HitJam TV (Klasszikus)",
-                icon: "📺",
-                desc: "Online magyar TV csatornák GitHub-os csatornalistával."
-            },
-            "hitjamtvauto.apk": {
-                title: "HitJam TV Auto (Sniffer)",
-                icon: "🚀",
-                desc: "Automatikus élő stream link-kereső és önjavító lejátszó."
-            }
-        };
-
-        // Tartalék lista, ha az API elérhetetlen (itt sincs public/ előtag, mert mellette vannak)
-        const FALLBACK_APPS = [
-            { name: "hitjamtv.apk", size: 0, url: "hitjamtv.apk" },
-            { name: "hitjamtvauto.apk", size: 0, url: "hitjamtvauto.apk" }
-        ];
+        const BRANCH_NAME = "gh-pages";
+        const FOLDER_PATH = "";
 
         function formatBytes(bytes) {
-            if (!bytes || bytes === 0) return "APK telepítő";
+            if (!bytes || bytes === 0) return "APK fájl";
             const mb = (bytes / (1024 * 1024)).toFixed(1);
-            return `${mb} MB • APK`;
+            return `${mb} MB`;
         }
 
-        function renderApps(apps, sourceText) {
+        function renderApps(apps) {
             const grid = document.getElementById("app-grid");
             const badge = document.getElementById("status-badge");
-            badge.textContent = sourceText;
+            badge.textContent = `${apps.length} db APK található`;
             grid.innerHTML = "";
 
             if (apps.length === 0) {
-                grid.innerHTML = "<p style='color:#888;'>Nem található .apk fájl a mappában.</p>";
+                grid.innerHTML = "<p style='color:#888; font-size: 1.1rem;'>Nincs .apk fájl a mappában.</p>";
                 return;
             }
 
+            apps.sort((a, b) => a.name.localeCompare(b.name));
+
             apps.forEach((app, index) => {
-                const info = APP_DETAILS[app.name.toLowerCase()] || {
-                    title: app.name.replace(".apk", ""),
-                    icon: "📦",
-                    desc: "Natív Android TV alkalmazás telepítőcsomag."
-                };
+                const displayName = app.name.replace(/\.apk$/i, "");
 
                 const card = document.createElement("a");
                 card.href = app.url;
+                card.setAttribute("download", app.name);
                 card.className = "app-card";
                 if (index === 0) card.setAttribute("autofocus", "true");
 
                 card.innerHTML = `
                     <div>
                         <div class="app-header">
-                            <div class="app-icon">${info.icon}</div>
+                            <div class="app-icon">📦</div>
                             <div>
-                                <div class="app-title">${info.title}</div>
+                                <div class="app-title">${displayName}</div>
                                 <div class="app-meta">${formatBytes(app.size)}</div>
                             </div>
                         </div>
-                        <div class="app-desc">${info.desc}</div>
+                        <div class="app-desc">Fájl: <strong>${app.name}</strong></div>
                     </div>
-                    <div class="install-btn">Letöltés és Telepítés</div>
+                    <div class="install-btn">Letöltés</div>
                 `;
                 grid.appendChild(card);
             });
@@ -96,29 +72,32 @@
             if (firstCard) firstCard.focus();
         }
 
-        async function loadApksFromGitHub() {
-            // FONTOS: Itt az ://github.com címet kell használni, a gh-pages ággal!
-            const apiUrl = `https://://github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/${FOLDER_PATH}?ref=${BRANCH_NAME}`;
+        async function loadApks() {
+            const apiUrl = `https://github.com{GITHUB_USER}/${GITHUB_REPO}/contents/${FOLDER_PATH}?ref=${BRANCH_NAME}`;
+            
             try {
-                const response = await fetch(apiUrl);
-                if (!response.ok) throw new Error("API hiba");
+                const response = await fetch(apiUrl, { cache: "no-store" });
+                if (!response.ok) throw new Error(`HTTP hiba: ${response.status}`);
+                
                 const files = await response.json();
 
                 const apkFiles = files
-                    .filter(file => file.name.toLowerCase().endsWith(".apk"))
+                    .filter(file => file.type === "file" && file.name.toLowerCase().endsWith(".apk"))
                     .map(file => ({
                         name: file.name,
                         size: file.size,
                         url: FOLDER_PATH ? `${FOLDER_PATH}/${file.name}` : file.name
                     }));
 
-                renderApps(apkFiles, `${apkFiles.length} elérhető alkalmazás`);
+                renderApps(apkFiles);
             } catch (error) {
-                renderApps(FALLBACK_APPS, "Helyi lista");
+                document.getElementById("status-badge").textContent = "Hiba történt";
+                document.getElementById("app-grid").innerHTML = 
+                    "<p style='color:#ff6b6b;'>Nem sikerült betölteni a fájlokat a GitHubról.</p>";
             }
         }
 
-        loadApksFromGitHub();
+        loadApks();
     </script>
 
 </body>
